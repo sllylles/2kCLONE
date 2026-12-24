@@ -45,6 +45,7 @@ var paused := false
 var phase := Phase.DEAD
 var phys := BallPhysics.new()
 var user_team := HOME
+var cpu_vs_cpu := false          # both teams AI-controlled (watch mode, soak tests)
 var auto_subs_user := true
 
 ## Home attacks +X in the first half.
@@ -103,11 +104,13 @@ func setup(game_state: GameState, home: Dictionary, away: Dictionary) -> void:
 	ball = Node3D.new()
 	ball.name = "Ball"
 	var bm := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = CourtSpec.BALL_RADIUS * FT
-	sphere.height = CourtSpec.BALL_RADIUS * 2.0 * FT
-	bm.mesh = sphere
-	bm.material_override = MeshKit.mat(Color(0.85, 0.36, 0.12), 0.75)
+	bm.mesh = MeshKit.prop_mesh("res://assets/props/ball.glb")
+	if bm.mesh == null:
+		var sphere := SphereMesh.new()
+		sphere.radius = CourtSpec.BALL_RADIUS * FT
+		sphere.height = CourtSpec.BALL_RADIUS * 2.0 * FT
+		bm.mesh = sphere
+		bm.material_override = MeshKit.mat(Color(0.85, 0.36, 0.12), 0.75)
 	bm.layers = 4
 	ball.add_child(bm)
 	add_child(ball)
@@ -175,7 +178,7 @@ func meter_enabled() -> bool:
 
 
 func is_cpu(team: int) -> bool:
-	return team != user_team
+	return cpu_vs_cpu or team != user_team
 
 
 # --- Phases --------------------------------------------------------------------------------

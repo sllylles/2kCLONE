@@ -93,11 +93,7 @@ func _build_viewer() -> void:
 	cam.fov = 38
 	cam.look_at_from_position(Vector3(0, 1.25, 4.6), Vector3(0, 1.0, 0))
 	_ball = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = CourtSpec.BALL_RADIUS * CourtSpec.FT
-	sm.height = sm.radius * 2.0
-	_ball.mesh = sm
-	_ball.material_override = MeshKit.mat(Color(0.85, 0.36, 0.12), 0.75)
+	_ball.mesh = MeshKit.prop_mesh("res://assets/props/ball.glb")
 	add_child(_ball)
 	var ui := CanvasLayer.new()
 	add_child(ui)

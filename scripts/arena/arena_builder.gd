@@ -19,6 +19,8 @@ const CLUB_RISE := 11.0
 const UPPER_DEPTH := 2.7
 const UPPER_RISE := 1.75
 const SEAT_SPACING := 2.0
+const SEAT_HEIGHT := 0.42          # meters: bowl seat pan above its tread (fans sit on it)
+const HI_DETAIL_BELOW_FT := 9.0    # seat height under which fans use the detailed mesh
 const AISLE_EVERY := 34.0
 const JUMBO_BOTTOM := 58.0
 
@@ -93,7 +95,9 @@ func _build_bowl() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
-	_spawn_crowd(crowd, "BowlCrowd")
+	_spawn_crowd(crowd, "BowlCrowd", [], SEAT_HEIGHT)
+	if quality != "low":
+		_spawn_stadium_seats(crowd, seat)
 	_build_ribbon(ribbon_off, ribbon_h + 0.6, 3.0)
 	_build_ribbon(ribbon_off + CLUB_SETBACK, ribbon_h + CLUB_RISE * 0.45, 4.0)
 
@@ -178,7 +182,7 @@ static func _add_box(st: SurfaceTool, c: Vector3, s: Vector3, flag: float) -> vo
 			st.add_vertex(c + corners[f[idx]])
 
 
-func _spawn_crowd(seats: Array, node_name: String, palette: Array = []) -> void:
+func _spawn_crowd(seats: Array, node_name: String, palette: Array = [], lift := 0.1) -> void:
 	if seats.is_empty() or crowd_density <= 0.01:
 		return
 	var shirts := palette
@@ -198,9 +202,24 @@ func _spawn_crowd(seats: Array, node_name: String, palette: Array = []) -> void:
 		var p: Vector3 = s[0]
 		var k := int(floor((atan2(p.z, p.x) + PI) / TAU * sectors)) % sectors
 		buckets[k].append(s)
-	var mesh := make_person_mesh()
+	var hi_mesh: Mesh = MeshKit.prop_mesh("res://assets/props/fan_hi.glb")
+	var lo_mesh: Mesh = MeshKit.prop_mesh("res://assets/props/fan_lo.glb")
+	if hi_mesh == null:
+		hi_mesh = make_person_mesh()
+		lo_mesh = hi_mesh
+	# Detailed fans near the floor, cheaper ones higher up where they're tiny on screen.
+	var split: Array = []
 	for k in sectors:
-		var list: Array = buckets[k]
+		var near: Array = []
+		var far: Array = []
+		for s in buckets[k]:
+			(near if (s[0] as Vector3).y < HI_DETAIL_BELOW_FT else far).append(s)
+		split.append([near, hi_mesh, k])
+		split.append([far, lo_mesh, k + sectors])
+	for entry in split:
+		var list: Array = entry[0]
+		var mesh: Mesh = entry[1]
+		var k: int = entry[2]
 		if list.is_empty():
 			continue
 		var mm := MultiMesh.new()
@@ -215,7 +234,7 @@ func _spawn_crowd(seats: Array, node_name: String, palette: Array = []) -> void:
 			var fwd := Vector3(inward.x, 0, inward.y).normalized()
 			var basis := Basis.looking_at(-fwd, Vector3.UP)   # mesh front is +Z
 			basis = basis.scaled(Vector3.ONE * _rng.randf_range(0.92, 1.08))
-			mm.set_instance_transform(i, Transform3D(basis, pos * FT))
+			mm.set_instance_transform(i, Transform3D(basis, pos * FT + Vector3(0, lift, 0)))
 			mm.set_instance_color(i, shirts[_rng.randi() % shirts.size()])
 			mm.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf_range(0.75, 1.1)))
 		var mmi := MultiMeshInstance3D.new()
@@ -321,7 +340,10 @@ func _build_courtside() -> void:
 	var dark := MeshKit.mat(Color(0.07, 0.07, 0.08), 0.6)
 	# Scorer's table on the far sideline (benches side), LED front facing the court.
 	var table_z := -(CourtSpec.HALF_WIDTH + 6.5)
-	MeshKit.box(self, Vector3(32.0, 2.6, 2.5) * FT, Vector3(0, 1.3, table_z) * FT, dark)
+	if ResourceLoader.exists("res://assets/props/scorer_table.glb"):
+		MeshKit.prop(self, "res://assets/props/scorer_table.glb", Vector3(0, 0, table_z) * FT)
+	else:
+		MeshKit.box(self, Vector3(32.0, 2.6, 2.5) * FT, Vector3(0, 1.3, table_z) * FT, dark)
 	_led_board(Vector3(0, 0.1, table_z + 1.3), 31.5, 2.3, Vector3(0, 0, 1))
 	# Officials behind the table.
 	var officials: Array = []
@@ -337,10 +359,11 @@ func _build_courtside() -> void:
 		var c := UIKit.team_color(team)
 		var saved := crowd_density
 		crowd_density = 1.0
-		_spawn_crowd(bench, "Bench%d" % side, [c, c, c.lightened(0.15)])
+		for b in bench:
+			b[0].y = 0.0
+		_spawn_crowd(bench, "Bench%d" % side, [c, c, c.lightened(0.15)], 0.47)
 		crowd_density = saved
-		MeshKit.box(self, Vector3(28.0, 1.4, 2.2) * FT, Vector3(side * 31.0, 0.7, -(CourtSpec.HALF_WIDTH + 7.8)) * FT,
-			MeshKit.mat(c.darkened(0.4), 0.7))
+		_spawn_chairs(bench, "BenchChairs%d" % side, c.darkened(0.3))
 	# Baseline LED boards facing the court.
 	for side in [-1, 1]:
 		_led_board(Vector3(side * (CourtSpec.HALF_LENGTH + 11.0), 0.0, 0), 34.0, 2.6, Vector3(-side, 0, 0))
@@ -359,7 +382,66 @@ func _build_courtside() -> void:
 				if absf(zz) > 3.0:
 					floor_seats.append([Vector3(bx, row * 0.6, zz), Vector2(-side, 0)])
 				zz += SEAT_SPACING
-	_spawn_crowd(floor_seats, "FloorSeats")
+	_spawn_crowd(floor_seats, "FloorSeats", [], 0.47)
+	_spawn_chairs(floor_seats, "FloorChairs", Color(0.1, 0.1, 0.12))
+
+
+## Blender-built stadium seats at every bowl seat (filled or empty), in culled sectors.
+func _spawn_stadium_seats(seats: Array, color: Color) -> void:
+	var mesh: Mesh = MeshKit.prop_mesh("res://assets/props/stadium_seat.glb")
+	if mesh == null:
+		return
+	var sectors := 8
+	var buckets: Array = []
+	for i in sectors:
+		buckets.append([])
+	for s in seats:
+		var p: Vector3 = s[0]
+		buckets[int(floor((atan2(p.z, p.x) + PI) / TAU * sectors)) % sectors].append(s)
+	var m := MeshKit.mat(color.lightened(0.08), 0.55)
+	for k in sectors:
+		var list: Array = buckets[k]
+		if list.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			var pos: Vector3 = list[i][0]
+			var inward: Vector2 = list[i][1]
+			var fwd := Vector3(inward.x, 0, inward.y).normalized()
+			mm.set_instance_transform(i, Transform3D(Basis.looking_at(-fwd, Vector3.UP), pos * FT))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Seats%d" % k
+		mmi.multimesh = mm
+		mmi.material_override = m
+		mmi.layers = LAYER_STANDS
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+
+
+## Blender-built chairs under courtside fans and along the benches.
+func _spawn_chairs(seats: Array, node_name: String, color: Color) -> void:
+	var mesh: Mesh = MeshKit.prop_mesh("res://assets/props/chair.glb")
+	if mesh == null or seats.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = seats.size()
+	for i in seats.size():
+		var pos: Vector3 = seats[i][0]
+		var inward: Vector2 = seats[i][1]
+		var fwd := Vector3(inward.x, 0, inward.y).normalized()
+		mm.set_instance_transform(i, Transform3D(Basis.looking_at(-fwd, Vector3.UP), pos * FT + fwd * 0.08))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	var m := MeshKit.mat(color, 0.6)
+	mmi.material_override = m
+	mmi.layers = LAYER_STANDS
+	add_child(mmi)
 
 
 # --- Jumbotron -------------------------------------------------------------------

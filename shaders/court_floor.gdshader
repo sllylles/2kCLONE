@@ -15,6 +15,7 @@ uniform sampler2D logo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float logo_radius = 8.0;                // feet
 uniform float paint_restricted = 0.0;
 uniform float wood_roughness = 0.16;
+uniform sampler2D wood_grain : hint_default_white, filter_linear_mipmap, repeat_enable;  // assets/props/court_wood.png
 uniform float paint_roughness = 0.24;
 
 varying vec2 ft;
@@ -68,6 +69,10 @@ void fragment() {
 	float tone = hash12(vec2(board, plank));
 	float grain = noise1(shifted * 2.3 + tone * 40.0) * 0.5 + noise1(shifted * 9.0 + board) * 0.25;
 	vec3 wood = mix(wood_dark, wood_light, clamp(tone * 0.7 + grain * 0.45, 0.0, 1.0));
+	// Baked maple grain: each plank samples its own stretch of the strip.
+	vec2 guv = vec2(shifted / 8.0 + tone * 17.0, fract(p.y / board_w) * 0.18 + hash12(vec2(board, 3.0)));
+	float g = texture(wood_grain, guv).r;
+	wood *= mix(1.0, g, clamp(1.0 - px_ft * 12.0, 0.25, 1.0));
 	wood *= 1.0 - stain;
 	// seams fade out once they are smaller than a pixel to avoid moire
 	float seam_fade = clamp(1.0 - px_ft * 30.0, 0.0, 1.0);

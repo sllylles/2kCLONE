@@ -1,6 +1,10 @@
 class_name AnimLibrary
 extends RefCounted
-## Builds Godot Animations from the hand-authored JSON clips in data/animations.
+## The player animation set. Most clips are motion capture baked onto the player
+## rig by tools/blender/build_animations.py (assets/players/player_anims.glb, with
+## lengths/loops/gameplay events in player_anims.json). Any clip the bake doesn't
+## provide falls back to the hand-authored JSON poses in data/animations, which
+## are turned into Godot Animations here.
 ##
 ## Poses use joint terms instead of raw quaternions, so clips stay readable
 ## and editable. All angles are degrees in the character's frame (character
@@ -22,6 +26,8 @@ extends RefCounted
 ##             "events": {"release": t, ...}, "mirror_of": "clip"}
 
 const SKELETON_PATH := "Armature/Skeleton3D"
+const MOCAP_SCENE := "res://assets/players/player_anims.glb"
+const MOCAP_META := "res://assets/players/player_anims.json"
 const FINGERS := ["index", "middle", "ring", "pinky", "thumb"]
 const REST_ARM_SIDE := 41.0     # degrees the model's arms are raised in its rest A-pose
 const REST_ELBOW_BEND := 46.0   # degrees the rest forearm is already flexed
@@ -29,6 +35,9 @@ const REST_ELBOW_BEND := 46.0   # degrees the rest forearm is already flexed
 static var _cache: AnimationLibrary
 static var _clips := {}         # name -> clip dictionary (after mirroring/merging)
 static var _poses := {}
+static var _mocap := {}         # name -> Animation baked from motion capture
+static var _json_clips := {}    # hand-keyed clips (kept for hybrid mocap + hand-keyed arms)
+const ARM_BONES := ["clavicle", "upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]
 
 
 ## Build (once) the AnimationLibrary for a skeleton from the shared model.
@@ -39,7 +48,12 @@ static func library(skeleton: Skeleton3D) -> AnimationLibrary:
 	var lib := AnimationLibrary.new()
 	var ctx := _context(skeleton)
 	for name in _clips:
-		lib.add_animation(name, _build(_clips[name], ctx))
+		if _mocap.has(name) and _clips[name].get("arms", "") == "json" and _json_clips.has(name):
+			lib.add_animation(name, _hybrid(_mocap[name], _build(_json_clips[name], ctx)))
+		elif _mocap.has(name):
+			lib.add_animation(name, _mocap[name])
+		else:
+			lib.add_animation(name, _build(_clips[name], ctx))
 	_cache = lib
 	return lib
 
@@ -84,6 +98,67 @@ static func _load_json() -> void:
 			_clips[name] = src
 		else:
 			_clips[name] = c
+	_json_clips = _clips.duplicate()
+	_load_mocap()
+
+
+## Mocap body with the hand-keyed clip's arm and finger tracks (ball-handling detail).
+static func _hybrid(body: Animation, arms: Animation) -> Animation:
+	var out := body.duplicate() as Animation
+	for i in range(out.get_track_count() - 1, -1, -1):
+		if _is_arm_track(out.track_get_path(i)):
+			out.remove_track(i)
+	for i in arms.get_track_count():
+		var path := arms.track_get_path(i)
+		if not _is_arm_track(path):
+			continue
+		var t := out.add_track(arms.track_get_type(i))
+		out.track_set_path(t, path)
+		out.track_set_interpolation_type(t, arms.track_get_interpolation_type(i))
+		for k in arms.track_get_key_count(i):
+			out.track_insert_key(t, arms.track_get_key_time(i, k), arms.track_get_key_value(i, k))
+	out.length = arms.length
+	return out
+
+
+static func _is_arm_track(path: NodePath) -> bool:
+	var bone := str(path.get_concatenated_subnames())
+	return ARM_BONES.any(func(b): return bone.begins_with(b))
+
+
+## Clips baked from motion capture replace hand-authored clips of the same name.
+static func _load_mocap() -> void:
+	if not ResourceLoader.exists(MOCAP_SCENE) or not FileAccess.file_exists(MOCAP_META):
+		return
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MOCAP_META))
+	var scene := (load(MOCAP_SCENE) as PackedScene).instantiate()
+	var aps := scene.find_children("*", "AnimationPlayer", true, false)
+	if aps.is_empty():
+		scene.free()
+		return
+	var ap := aps[0] as AnimationPlayer
+	var clips: Dictionary = meta.get("clips", {})
+	for name in clips:
+		if not ap.has_animation(name):
+			continue
+		var a := ap.get_animation(name).duplicate() as Animation
+		var m: Dictionary = clips[name]
+		a.loop_mode = Animation.LOOP_LINEAR if m.get("loop", false) else Animation.LOOP_NONE
+		a.length = float(m.get("length", a.length))
+		_mocap[name] = a
+		var info := m.duplicate(true)
+		info["mocap"] = true
+		if info.get("arms", "") == "json" and _clips.has(name):
+			# gameplay timing comes from the hand-keyed clip whose arms we keep
+			info["events"] = _clips[name].get("events", {})
+			info["length"] = _clips[name].get("length", info.length)
+		_clips[name] = info
+	scene.free()
+
+
+static func is_mocap(name: String) -> bool:
+	_load_json()
+	return _mocap.has(name)
 
 
 ## Expands "base" and "pose" references into a full pose dictionary.

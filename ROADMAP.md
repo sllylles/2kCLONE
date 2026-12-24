@@ -2,7 +2,7 @@
 
 Single source of truth for status. Updated at the end of every phase.
 
-**Current build:** v0.5.0, Phases 0–4 done (real rosters, animated players, shot meter, ball physics, full games with rules and team AI). **Waiting for device testing before Phase 5.**
+**Current build:** v0.6.0, Phases 0–4 done plus the visual overhaul (motion-capture animation, new player models, Blender-built ball, hoops, seats, crowd and courtside props). **Waiting for device testing before Phase 5.**
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -11,6 +11,7 @@ Single source of truth for status. Updated at the end of every phase.
 | 2 | Players & animation | ✅ Done |
 | 3 | Controls & gameplay feel | ✅ Done |
 | 4 | Game simulation & AI | ✅ Done |
+| — | Visual overhaul (v0.6) | ✅ Done |
 | 5 | Play Now hub | ⏭ Next |
 | 6 | MyPlayer builder | Planned |
 | 7 | Career mode | Planned |
@@ -139,6 +140,28 @@ See README, "What to test". Things worth checking on the Pixel 10 Pro:
 - No coach challenges, technicals or flagrant fouls.
 - Simulated (not played) games are Phase 5 (season/franchise).
 
+## v0.6: Visual overhaul ✅
+- [x] **Motion capture animation:** 43 clips retargeted onto the player rig by `tools/blender/build_animations.py` (recipes in `data/mocap_recipes.json`) into `assets/players/player_anims.glb`
+  - CMU Graphics Lab basketball sessions (subjects 6 and 102): jump shot, free throw, standing and running dribbles, defensive slides and stance, strafing, backpedal, drives, spins, hesitations, stepbacks
+  - Quaternius Universal Animation Library 1 + 2 (CC0): idle, jog, sprint, steal reach, contact reactions, celebration, screen stance
+  - Layups, floaters, dunks, rebounds, blocks, contests, passes and the special dribble moves are hybrids: a real mocap jump/body with the hand-keyed arm tracks that carry the ball
+  - Retargeting by world-space rotation deltas (no rest pose or bone-roll matching needed), in-place root, heading normalized, seamless loops, mirroring, per-clip layers/offsets/time warps
+  - Mocap dribbles carry the ball down with the hand until release, then bounce back up to it
+- [x] **Player models:** looser jerseys, long baggy shorts, cupsole sneakers with team-colored heel tab and collar; skin shader with lips, nails, eyebrows and a beard zone (clean-shaven → stubble → full beard per player); optional arm sleeves, wristbands, headband and knee sleeves picked per player (or from roster `accessories` / `beard`)
+- [x] **Props (`tools/blender/build_props.py`):** ball with seam channels and pebble normal map; hoop assembly (rim, net hooks, breakaway flange, backboard frame, rounded padding, shot-clock housing, curved boom and padded stanchion); stadium seats in every bowl seat; 3D seated fans with heads, hair, arms and legs (two LODs); courtside chairs and bench chairs; scorer's table; baked maple grain on the hardwood
+- [x] `GameSim.cpu_vs_cpu` flag (both teams AI) for soak tests and a future watch mode
+- [x] Tests: 94 passing (mocap clips load, jump shot release pose, jog leg alternation, props, player gear)
+
+### How to test v0.6
+1. **PLAY NOW → PLAYER LAB**: step through the animations (ANIM ▶) and players; turntable to see gear and shoes.
+2. A Quick Game with the Drive camera to see dribbles, slides and jumpers up close.
+3. Settings → Graphics → Quality **Low** hides the bowl seats if FPS drops; tell me the FPS at Medium and High.
+
+### Known limitations
+- CMU has no layups, dunks or passes, so those are mocap legs with hand-keyed arms; they look better than before but not like true mocap.
+- Faces are still the MakeHuman base with sliders; no per-player face scans (none are freely licensed).
+- The bowl's stairs and walls are still generated in code (the seats, fans and props are Blender models).
+
 ## Phase 5: Play Now hub
 - [ ] Quick Game (uniforms, arena picker), Season, Playoffs, Franchise, Blacktop, All-Star events, Practice; local 2-player if feasible
 
@@ -158,5 +181,6 @@ See README, "What to test". Things worth checking on the Pixel 10 Pro:
 - **Geometry in code:** court, arena and HUD are generated procedurally, so there are no binary scene files to merge and everything follows the data.
 - **Units:** court math in feet (`CourtSpec`), scene in meters.
 - **Render layers:** 1 court/hoops, 2 stands/crowd (dimmer light), 3 players/ball.
+- **v0.6 animation source:** user approved CMU mocap (free for any use, not formally CC0) alongside CC0 Quaternius; all models built in Blender scripts.
 - **Teams & players (v0.2):** real teams, arenas and rosters for a personal build. Rosters are refreshed from ESPN in CI; logos are downloaded at build time and git-ignored, never committed.
 - **Animations (Phase 2):** CC0 sources only (approved).

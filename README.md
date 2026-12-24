@@ -40,7 +40,7 @@ differently signed build, uninstall first (`adb uninstall com.courtside.game`).
 
 ---
 
-## What to test (Phases 0–4)
+## What to test (Phases 0–4 + v0.6 visual overhaul)
 
 | Area | How |
 |---|---|
@@ -67,6 +67,7 @@ differently signed build, uninstall first (`adb uninstall com.courtside.game`).
 | Pause menu | Timeout (7 per team; the CPU also calls them to stop runs), Substitutions (or auto), Play call (Auto / Pick & Roll / Isolation / Post Up / Motion), Defense (Man / Switch / Zone), Box score, Play-by-play. |
 | Final | Final screen with the score, player of the game and box score; Play again / Main menu. Wins and games played are saved to your profile. |
 | Player Lab | **PLAY NOW → PLAYER LAB**: any player from any team, every animation, turntable, playback speed. |
+| v0.6 visuals | Motion-captured jump shots, dribbles, defensive slides and drives; new uniforms, sneakers, beards and gear (sleeves, wristbands, headbands, knee sleeves); Blender-built ball, hoops, stadium seats, 3D crowd and courtside props. |
 
 ---
 

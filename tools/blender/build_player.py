@@ -21,6 +21,7 @@ to each player's height and wingspan (see scripts/player/player_avatar.gd).
 """
 import bpy  # must come before bmesh when running as the bpy module
 import bmesh
+from mathutils import Vector
 import importlib
 import math
 import os
@@ -33,7 +34,9 @@ except ImportError:  # pragma: no cover
     addon_utils = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 OUT = ROOT / "assets" / "players" / "player.glb"
+RIG_BLEND = ROOT / "build" / "player_rig.blend"
 MPFB = "bl_ext.user_default.mpfb"
 
 BASE_MACROS = {
@@ -188,6 +191,27 @@ def delete_helpers(human):
     return sorted(keep)
 
 
+def capture_landmarks(human):
+    """Face landmarks from MakeHuman's joint helper cubes (world space)."""
+    pos = coords(human)
+    out = {}
+    for key, group in (("eye_l", "joint-l-eye"), ("eye_r", "joint-r-eye"), ("mouth", "joint-mouth"),
+                       ("head", "joint-head")):
+        gi = human.vertex_groups[group].index
+        pts = [pos[v.index] for v in human.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)]
+        out[key] = sum(pts, Vector()) / len(pts)
+    out["chin"] = out["mouth"] - Vector((0, 0, 0.05))
+    return out
+
+
+def bone_t(rig, bone, p):
+    """Fraction of the way along a bone (head 0 -> tail 1) for a point."""
+    b = rig.data.bones[bone]
+    h, t = rig.matrix_world @ b.head_local, rig.matrix_world @ b.tail_local
+    d = t - h
+    return (p - h).dot(d) / max(1e-6, d.length_squared)
+
+
 def remove_covered_skin(body, filters):
     """Deletes body faces under the uniform, keeping a one-face border so no
     gap shows at the hems. Saves triangles and stops skin poking through."""
@@ -274,6 +298,24 @@ def make_garment(body, name, face_filter, offset, color, flare=None, smooth_all=
     return g
 
 
+def shoe_paint(shoes, ankle):
+    """Vertex colors the shoe shader reads as masks: R sole, G heel tab, B collar."""
+    me = shoes.data
+    attr = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    me.color_attributes.active_color = attr
+    heel = {}
+    for v in me.vertices:
+        side = v.co.x > 0
+        heel[side] = max(heel.get(side, -9.0), v.co.y)
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            sole = 1.0 if co.z < 0.034 else 0.0
+            tab = 1.0 if (co.y > heel[co.x > 0] - 0.035 and co.z > 0.05 and not sole) else 0.0
+            collar = 1.0 if co.z > ankle + 0.035 else 0.0
+            attr.data[li].color = (sole, tab, collar, 1.0)
+
+
 def cylinder_uv(obj, z0, z1):
     """Wraps UVs around the torso: u = angle (front = 0.5), v = height."""
     me = obj.data
@@ -325,6 +367,7 @@ def main():
         hairs.append(h)
 
     add_shape_keys(human, shapes)
+    landmarks = capture_landmarks(human)
     delete_helpers(human)
     for m in list(human.modifiers):
         if m.type != "ARMATURE":
@@ -382,32 +425,79 @@ def main():
         return ax >= inner
 
     def shorts_filter(f):
+        # Modern basketball shorts: down over the top of the knee.
         c = centers[f.index]
         dom = doms[f.index]
         if any(dom.startswith(a) for a in arm_bones):
             return False
-        return knee + 0.06 < c.z < waist + 0.02
+        return knee - 0.035 < c.z < waist + 0.02
 
     def shoes_filter(f):
         # High-tops: up over the ankle bone.
         return centers[f.index].z < ankle + 0.07 and doms[f.index].startswith(("foot", "ball", "calf"))
 
     def shoe_sole(v):
-        # Thicker, wider sole near the floor.
-        return 0.012 if v.co.z < 0.03 else 0.0
+        # Thick cupsole: wider near the floor, a toe spring and a heel counter.
+        return 0.016 if v.co.z < 0.035 else (0.006 if v.co.z < 0.06 else 0.0)
+
+    def jersey_flare(v):
+        # Loose cut: the jersey hangs off the chest and widens toward the hem.
+        t = max(0.0, min(1.0, (armpit - v.co.z) / max(0.01, armpit - (waist - 0.10))))
+        return 0.006 + 0.016 * t
 
     def shorts_flare(v):
-        # Basketball shorts hang loose: widen toward the hem.
+        # Baggy legs that widen toward the hem.
         t = max(0.0, min(1.0, (hip - v.co.z) / max(0.01, hip - knee)))
-        return 0.035 * t
+        return 0.012 + 0.045 * t
 
-    jersey = make_garment(human, "Jersey", jersey_filter, 0.008, (0.9, 0.9, 0.9, 1))
-    shorts = make_garment(human, "Shorts", shorts_filter, 0.016, (0.9, 0.9, 0.9, 1), shorts_flare)
-    shoes = make_garment(human, "Shoes", shoes_filter, 0.014, (0.1, 0.1, 0.1, 1), shoe_sole, smooth_all=12)
+    jersey = make_garment(human, "Jersey", jersey_filter, 0.008, (0.9, 0.9, 0.9, 1), jersey_flare, smooth_all=2)
+    shorts = make_garment(human, "Shorts", shorts_filter, 0.016, (0.9, 0.9, 0.9, 1), shorts_flare, smooth_all=2)
+    shoes = make_garment(human, "Shoes", shoes_filter, 0.012, (0.1, 0.1, 0.1, 1), shoe_sole, smooth_all=12)
     cylinder_uv(jersey, waist - 0.10, neck)
     cylinder_uv(shorts, knee, waist + 0.05)
+    shoe_paint(shoes, ankle)
+
+    # --- optional accessories (shown per player by PlayerAvatar) -------------------
+    def arm_band(side, t0, t1):
+        bone_names = ("upperarm_" + side, "lowerarm_" + side)
+        def flt(f):
+            c = centers[f.index]
+            dom = doms[f.index]
+            if not dom.startswith(bone_names):
+                return False
+            if dom.startswith("upperarm"):
+                t = bone_t(rig, "upperarm_" + side, c) - 1.0
+            else:
+                t = bone_t(rig, "lowerarm_" + side, c)
+            return t0 <= t <= t1
+        return flt
+
+    def head_band(f):
+        c = centers[f.index]
+        z = landmarks["eye_l"].z
+        return z + 0.045 < c.z < z + 0.072 and doms[f.index].startswith("head")
+
+    def knee_sleeve(side):
+        def flt(f):
+            c = centers[f.index]
+            return doms[f.index].startswith(("calf_" + side, "thigh_" + side)) and knee - 0.13 < c.z < knee - 0.025
+        return flt
+
+    accessories = [
+        make_garment(human, "Acc_Sleeve_R", arm_band("r", -0.85, 0.96), 0.004, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Sleeve_L", arm_band("l", -0.85, 0.96), 0.004, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Wrist_R", arm_band("r", 0.78, 0.96), 0.006, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Wrist_L", arm_band("l", 0.78, 0.96), 0.006, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Headband", head_band, 0.005, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Knee_R", knee_sleeve("r"), 0.006, (0.1, 0.1, 0.1, 1)),
+        make_garment(human, "Acc_Knee_L", knee_sleeve("l"), 0.006, (0.1, 0.1, 0.1, 1)),
+    ]
     hidden = remove_covered_skin(human, [jersey_filter, shorts_filter, shoes_filter])
     print(f"removed {hidden} body faces hidden under the uniform")
+
+    # Skin detail map (lips, nails, brows, beard zone) in the body's UVs.
+    import player_detail
+    player_detail.build(human, landmarks, str(OUT.parent / "skin_detail.png"))
 
     # Hair textures ship at up to 2048px; 512 is plenty for a phone screen.
     for img in bpy.data.images:
@@ -429,7 +519,7 @@ def main():
     # --- export -------------------------------------------------------------------
     OUT.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
-    for o in [rig, human, eyes, jersey, shorts, shoes, *hairs]:
+    for o in [rig, human, eyes, jersey, shorts, shoes, *accessories, *hairs]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.gltf(
@@ -437,11 +527,14 @@ def main():
         export_skins=True, export_morph=True, export_morph_normal=True,
         export_animations=False, export_apply=False, export_yup=True,
         export_texcoords=True, export_normals=True, export_materials="EXPORT",
-        export_image_format="AUTO",
+        export_image_format="AUTO", export_vertex_color="ACTIVE",
     )
-    tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in [human, eyes, jersey, shorts, shoes, *hairs]}
+    tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in [human, eyes, jersey, shorts, shoes, *accessories, *hairs]}
     print("triangles:", tris)
     print("wrote", OUT, f"{OUT.stat().st_size / 1e6:.1f} MB")
+    # Rig + meshes for tools/blender/build_animations.py (not committed).
+    RIG_BLEND.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(RIG_BLEND))
 
 
 if __name__ == "__main__":

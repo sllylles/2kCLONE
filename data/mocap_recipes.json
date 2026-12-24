@@ -1,0 +1,788 @@
+{
+ "_doc": "Recipes for tools/blender/build_animations.py. Frames are source frames (CMU 120 fps; Quaternius at 24 fps). 'arms': 'json' keeps the arm/finger tracks and events of the hand-keyed clip in data/animations (ball-handling detail mocap doesn't have) on top of the mocap body.",
+ "clips": {
+  "idle": {
+   "src": "ual1:Idle_Loop",
+   "loop": true
+  },
+  "idle_athletic": {
+   "src": "cmu:06_14",
+   "start": 40,
+   "end": 160,
+   "loop": true,
+   "heading": "smooth",
+   "fingers": "ual1:Idle_Loop@0",
+   "offsets": [
+    [
+     0,
+     {
+      "spine": [
+       -12,
+       0,
+       0
+      ]
+     }
+    ]
+   ]
+  },
+  "jog": {
+   "src": "ual1:Jog_Fwd_Loop",
+   "loop": true
+  },
+  "sprint": {
+   "src": "ual1:Sprint_Loop",
+   "loop": true
+  },
+  "strafe_l": {
+   "src": "cmu:06_08",
+   "start": 112,
+   "end": 268,
+   "loop": true,
+   "heading": "smooth",
+   "speed": 1.2,
+   "layers": [
+    {
+     "bones": "arms",
+     "src": "ual1:Idle_Loop",
+     "start": 0,
+     "end": 30
+    }
+   ],
+   "fingers": "ual1:Idle_Loop@0",
+   "offsets": [
+    [
+     0,
+     {
+      "spine": [
+       -12,
+       0,
+       0
+      ]
+     }
+    ]
+   ]
+  },
+  "strafe_r": {
+   "mirror_of": "strafe_l"
+  },
+  "backpedal": {
+   "src": "cmu:06_06",
+   "start": 120,
+   "end": 296,
+   "loop": true,
+   "heading": "smooth",
+   "layers": [
+    {
+     "bones": "arms",
+     "src": "ual1:Idle_Loop",
+     "start": 0,
+     "end": 30
+    }
+   ],
+   "fingers": "ual1:Idle_Loop@0"
+  },
+  "def_idle": {
+   "src": "cmu:102_23",
+   "start": 226,
+   "end": 238,
+   "length": 1.2,
+   "loop": true,
+   "fingers": "ual1:Idle_Loop@0"
+  },
+  "def_slide_r": {
+   "src": "cmu:102_27",
+   "start": 40,
+   "end": 104,
+   "loop": true,
+   "heading": "smooth",
+   "fingers": "ual1:Idle_Loop@0"
+  },
+  "def_slide_l": {
+   "mirror_of": "def_slide_r"
+  },
+  "def_back": {
+   "src": "cmu:06_06",
+   "start": 120,
+   "end": 296,
+   "loop": true,
+   "heading": "smooth",
+   "speed": 1.4,
+   "layers": [
+    {
+     "bones": [
+      "arms",
+      "spine"
+     ],
+     "src": "cmu:102_23",
+     "start": 226,
+     "end": 238
+    }
+   ],
+   "fingers": "ual1:Idle_Loop@0"
+  },
+  "dribble_r": {
+   "src": "cmu:06_02",
+   "start": 284,
+   "end": 392,
+   "loop": true,
+   "heading": "smooth",
+   "speed": 1.8,
+   "fingers": "ual1:Idle_Loop@0",
+   "events": {
+    "release": 332,
+    "bounce": 362,
+    "hand": "r"
+   }
+  },
+  "dribble_l": {
+   "mirror_of": "dribble_r"
+  },
+  "dribble_run_r": {
+   "src": "cmu:102_30",
+   "start": 104,
+   "end": 168,
+   "loop": true,
+   "heading": "smooth",
+   "fingers": "ual1:Idle_Loop@0",
+   "events": {
+    "release": 128,
+    "bounce": 148,
+    "hand": "r"
+   }
+  },
+  "dribble_run_l": {
+   "mirror_of": "dribble_run_r"
+  },
+  "triple_threat": {
+   "src": "cmu:102_20",
+   "start": 60,
+   "end": 160,
+   "length": 1.6,
+   "loop": true,
+   "heading": "smooth",
+   "arms": "json"
+  },
+  "jumpshot": {
+   "src": "cmu:06_15",
+   "start": 245,
+   "end": 405,
+   "speed": 1.1,
+   "heading_frame": 350,
+   "fingers": "ual1:Idle_Loop@0",
+   "events": {
+    "gather": 245,
+    "release": 350,
+    "land": 384,
+    "hand": "both"
+   },
+   "offsets": [
+    [
+     0,
+     {
+      "arms": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.45,
+     {
+      "arms": [
+       -8,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.8,
+     {
+      "arms": [
+       -32,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     1.05,
+     {
+      "arms": [
+       -18,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     1.21,
+     {
+      "arms": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "free_throw": {
+   "src": "cmu:06_14",
+   "start": 150,
+   "end": 330,
+   "heading_frame": 288,
+   "fingers": "ual1:Idle_Loop@0",
+   "events": {
+    "gather": 150,
+    "release": 288,
+    "hand": "both"
+   },
+   "offsets": [
+    [
+     0,
+     {
+      "arms": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.8,
+     {
+      "arms": [
+       -8,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     1.15,
+     {
+      "arms": [
+       -30,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     1.5,
+     {
+      "arms": [
+       -10,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "layup": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     250
+    ],
+    [
+     0.62,
+     350
+    ],
+    [
+     1.0,
+     384
+    ],
+    [
+     1.2,
+     410
+    ]
+   ],
+   "length": 1.2,
+   "heading_frame": 350,
+   "arms": "json",
+   "offsets": [
+    [
+     0,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.62,
+     {
+      "hips": [
+       0,
+       -0.15,
+       0.12
+      ]
+     }
+    ],
+    [
+     1.0,
+     {
+      "hips": [
+       0,
+       -0.1,
+       0
+      ]
+     }
+    ],
+    [
+     1.2,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "floater": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     280
+    ],
+    [
+     0.45,
+     345
+    ],
+    [
+     0.8,
+     384
+    ],
+    [
+     1.0,
+     402
+    ]
+   ],
+   "length": 1.0,
+   "heading_frame": 345,
+   "arms": "json",
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "dunk": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     250
+    ],
+    [
+     0.78,
+     350
+    ],
+    [
+     1.2,
+     384
+    ],
+    [
+     1.45,
+     410
+    ]
+   ],
+   "length": 1.45,
+   "heading_frame": 350,
+   "arms": "json",
+   "offsets": [
+    [
+     0,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.5,
+     {
+      "hips": [
+       0,
+       -0.1,
+       0.15
+      ]
+     }
+    ],
+    [
+     0.78,
+     {
+      "hips": [
+       0,
+       -0.2,
+       0.32
+      ]
+     }
+    ],
+    [
+     1.05,
+     {
+      "hips": [
+       0,
+       -0.1,
+       0.12
+      ]
+     }
+    ],
+    [
+     1.2,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "rebound": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     280
+    ],
+    [
+     0.55,
+     350
+    ],
+    [
+     0.95,
+     384
+    ],
+    [
+     1.25,
+     410
+    ]
+   ],
+   "length": 1.25,
+   "heading_frame": 350,
+   "arms": "json",
+   "offsets": [
+    [
+     0,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.55,
+     {
+      "hips": [
+       0,
+       0,
+       0.12
+      ]
+     }
+    ],
+    [
+     0.95,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "block": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     290
+    ],
+    [
+     0.42,
+     350
+    ],
+    [
+     0.8,
+     384
+    ],
+    [
+     1.0,
+     400
+    ]
+   ],
+   "length": 1.0,
+   "heading_frame": 350,
+   "arms": "json",
+   "offsets": [
+    [
+     0,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.42,
+     {
+      "hips": [
+       0,
+       0,
+       0.1
+      ]
+     }
+    ],
+    [
+     0.8,
+     {
+      "hips": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ],
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "contest": {
+   "src": "cmu:06_15",
+   "warp": [
+    [
+     0,
+     300
+    ],
+    [
+     0.3,
+     340
+    ],
+    [
+     0.8,
+     395
+    ]
+   ],
+   "length": 0.8,
+   "heading_frame": 340,
+   "arms": "json",
+   "heading_from": [
+    "upperarm_r",
+    "hand_r"
+   ]
+  },
+  "chest_pass": {
+   "src": "cmu:06_14",
+   "start": 120,
+   "end": 150,
+   "length": 0.6,
+   "arms": "json"
+  },
+  "bounce_pass": {
+   "src": "cmu:06_14",
+   "start": 120,
+   "end": 150,
+   "length": 0.6,
+   "arms": "json",
+   "offsets": [
+    [
+     0,
+     {
+      "spine_01": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.2,
+     {
+      "spine_01": [
+       -12,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.6,
+     {
+      "spine_01": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ]
+  },
+  "catch": {
+   "src": "cmu:06_14",
+   "start": 130,
+   "end": 150,
+   "length": 0.4,
+   "arms": "json"
+  },
+  "crossover_rl": {
+   "src": "cmu:102_18",
+   "start": 60,
+   "end": 124,
+   "length": 0.55,
+   "heading": "fixed",
+   "arms": "json"
+  },
+  "crossover_lr": {
+   "mirror_of": "crossover_rl"
+  },
+  "between_legs_rl": {
+   "src": "cmu:06_14",
+   "start": 40,
+   "end": 110,
+   "length": 0.6,
+   "arms": "json",
+   "hips_dz": -0.08
+  },
+  "between_legs_lr": {
+   "mirror_of": "between_legs_rl"
+  },
+  "behind_back_rl": {
+   "src": "cmu:06_14",
+   "start": 40,
+   "end": 110,
+   "length": 0.6,
+   "arms": "json"
+  },
+  "behind_back_lr": {
+   "mirror_of": "behind_back_rl"
+  },
+  "spin_r": {
+   "src": "cmu:102_11",
+   "start": 24,
+   "end": 110,
+   "length": 0.75,
+   "heading": "keep",
+   "arms": "json"
+  },
+  "spin_l": {
+   "mirror_of": "spin_r"
+  },
+  "hesitation": {
+   "src": "cmu:102_20",
+   "start": 380,
+   "end": 460,
+   "length": 0.7,
+   "heading": "fixed",
+   "arms": "json"
+  },
+  "stepback": {
+   "src": "cmu:102_29",
+   "start": 56,
+   "end": 120,
+   "length": 0.65,
+   "heading": "fixed",
+   "arms": "json"
+  },
+  "steal": {
+   "src": "ual1:Punch_Jab",
+   "mirror": true,
+   "speed": 1.3,
+   "events": {
+    "reach": 8,
+    "hand": "r"
+   }
+  },
+  "bump_front": {
+   "src": "ual1:Hit_Chest",
+   "speed": 0.6
+  },
+  "bump_l": {
+   "src": "ual1:Hit_Chest",
+   "speed": 0.55,
+   "offsets": [
+    [
+     0,
+     {
+      "spine": [
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    [
+     0.2,
+     {
+      "spine": [
+       0,
+       -14,
+       0
+      ]
+     }
+    ],
+    [
+     0.55,
+     {
+      "spine": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   ]
+  },
+  "bump_r": {
+   "mirror_of": "bump_l"
+  },
+  "celebrate": {
+   "src": "ual2:Yes"
+  },
+  "set_screen": {
+   "src": "ual2:Idle_FoldArms_Loop",
+   "start": 0,
+   "end": 29
+  }
+ }
+}

@@ -12,6 +12,16 @@ extends Node3D
 
 const MODEL := preload("res://assets/players/player.glb")
 const UNIFORM_SHADER := preload("res://shaders/uniform.gdshader")
+const SKIN_SHADER := preload("res://shaders/skin.gdshader")
+const SHOE_SHADER := preload("res://shaders/shoe.gdshader")
+const SKIN_DETAIL := "res://assets/players/skin_detail.png"
+## Optional gear: roster "accessories": ["sleeve_r", "headband", ...] or a stable
+## per-player pick. Each maps to one or more Acc_* meshes in the model.
+const ACCESSORIES := {
+	"sleeve_r": ["Acc_Sleeve_R"], "sleeve_l": ["Acc_Sleeve_L"], "wristbands": ["Acc_Wrist_R", "Acc_Wrist_L"],
+	"wrist_r": ["Acc_Wrist_R"], "headband": ["Acc_Headband"], "knee_sleeves": ["Acc_Knee_R", "Acc_Knee_L"],
+	"knee_l": ["Acc_Knee_L"],
+}
 const META_PATH := "res://assets/players/player_meta.json"
 const DEFAULT_SKIN := "#A0785A"
 const DEFAULT_HAIR_COLOR := "#1B1410"
@@ -31,8 +41,11 @@ var shape_meshes: Array[MeshInstance3D] = []   # body + garments: share blend sh
 var hair := {}                                  # style -> MeshInstance3D
 var jersey_mat: ShaderMaterial
 var shorts_mat: ShaderMaterial
-var shoes_mat: StandardMaterial3D
-var skin_mat: StandardMaterial3D
+var shoes_mat: ShaderMaterial
+var skin_mat: ShaderMaterial
+var gear_mat: StandardMaterial3D
+var accessories := {}                           # Acc_* name -> MeshInstance3D
+var gear: Array = []                            # accessory keys shown for this player
 var height_m := 2.0
 var data: Dictionary = {}
 
@@ -53,7 +66,11 @@ func _init() -> void:
 			"Jersey", "Shorts", "Shoes":
 				shape_meshes.append(mi)
 			_:
-				if str(mi.name).begins_with("Hair_"):
+				if str(mi.name).begins_with("Acc_"):
+					accessories[str(mi.name)] = mi
+					shape_meshes.append(mi)
+					mi.visible = false
+				elif str(mi.name).begins_with("Hair_"):
 					hair[str(mi.name).substr(5)] = mi
 					mi.visible = false
 	_setup_materials()
@@ -66,20 +83,23 @@ static func meta() -> Dictionary:
 
 
 func _setup_materials() -> void:
-	skin_mat = StandardMaterial3D.new()
-	skin_mat.roughness = 0.55
-	skin_mat.rim_enabled = true
-	skin_mat.rim = 0.25
-	skin_mat.rim_tint = 0.6
+	skin_mat = ShaderMaterial.new()
+	skin_mat.shader = SKIN_SHADER
+	if ResourceLoader.exists(SKIN_DETAIL):
+		skin_mat.set_shader_parameter("detail", load(SKIN_DETAIL))
 	body.material_override = skin_mat
+	gear_mat = StandardMaterial3D.new()
+	gear_mat.roughness = 0.65
+	for n in accessories:
+		accessories[n].material_override = gear_mat
 	jersey_mat = ShaderMaterial.new()
 	jersey_mat.shader = UNIFORM_SHADER
 	jersey_mat.set_shader_parameter("is_jersey", true)
 	shorts_mat = ShaderMaterial.new()
 	shorts_mat.shader = UNIFORM_SHADER
 	shorts_mat.set_shader_parameter("is_jersey", false)
-	shoes_mat = StandardMaterial3D.new()
-	shoes_mat.roughness = 0.45
+	shoes_mat = ShaderMaterial.new()
+	shoes_mat.shader = SHOE_SHADER
 	for mi in shape_meshes:
 		match str(mi.name):
 			"Jersey":
@@ -121,6 +141,9 @@ func apply(player: Dictionary, team: Dictionary, home_uniform: bool) -> void:
 	set_hair(str(player.get("hair", _default_hair(str(player.get("id", ""))))),
 		DataDB.color(str(player.get("hair_color", DEFAULT_HAIR_COLOR))))
 	set_uniform(team, home_uniform, PlayerAvatar.jersey_number(player))
+	var pid := str(player.get("id", player.get("last", "")))
+	set_beard(float(player.get("beard", _default_beard(pid))))
+	set_gear(player.get("accessories", _default_gear(pid)), team, home_uniform)
 
 
 func set_height(meters: float) -> void:
@@ -219,13 +242,63 @@ func set_shape(shape: String, value: float) -> void:
 
 
 func set_skin(c: Color) -> void:
-	skin_mat.albedo_color = c
+	skin_mat.set_shader_parameter("skin_color", c)
+
+
+func set_beard(amount: float) -> void:
+	skin_mat.set_shader_parameter("beard", clampf(amount, 0.0, 1.0))
+
+
+func _default_beard(seed_text: String) -> float:
+	var r := absi(hash(seed_text + "beard")) % 100
+	if r < 40:
+		return 0.0
+	if r < 70:
+		return 0.3
+	return 0.55 + (r - 70) / 70.0
+
+
+func _default_gear(seed_text: String) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(seed_text + "gear")
+	var out := []
+	if rng.randf() < 0.25:
+		out.append("sleeve_r")
+	if rng.randf() < 0.06:
+		out.append("sleeve_l")
+	var w := rng.randf()
+	if w < 0.2:
+		out.append("wristbands")
+	elif w < 0.32:
+		out.append("wrist_r")
+	if rng.randf() < 0.1:
+		out.append("headband")
+	if rng.randf() < 0.14:
+		out.append("knee_sleeves")
+	elif rng.randf() < 0.06:
+		out.append("knee_l")
+	return out
+
+
+## Shows the accessory meshes for this player, colored to go with the uniform.
+func set_gear(keys: Array, team: Dictionary, home: bool) -> void:
+	gear = keys
+	for n in accessories:
+		accessories[n].visible = false
+	for k in keys:
+		for n in ACCESSORIES.get(str(k), []):
+			if accessories.has(n):
+				accessories[n].visible = true
+	var r := absi(hash(str(data.get("id", "")) + "gearcolor")) % 3
+	var c: Color = [Color(0.06, 0.06, 0.07), Color(0.93, 0.93, 0.92), UIKit.team_color(team) if not home else Color(0.93, 0.93, 0.92)][r]
+	gear_mat.albedo_color = c
 
 
 func set_hair(style: String, color: Color) -> void:
 	for s in hair:
 		hair[s].visible = s == style
 		(hair[s].material_override as StandardMaterial3D).albedo_color = color.lightened(0.15)
+	skin_mat.set_shader_parameter("hair_color", color)
 
 
 func _default_hair(seed_text: String) -> String:
@@ -254,9 +327,12 @@ func set_uniform(team: Dictionary, home: bool, number: String) -> void:
 	var digits := number.substr(0, 2)
 	jersey_mat.set_shader_parameter("digit_a", int(digits[0]) if digits.length() > 0 else -1)
 	jersey_mat.set_shader_parameter("digit_b", int(digits[1]) if digits.length() > 1 else -1)
-	shoes_mat.albedo_color = Color(0.08, 0.08, 0.09) if home else Color(0.95, 0.95, 0.95)
-	if team.get("id", "") in ["BKN", "SAS"] and not home:
-		shoes_mat.albedo_color = Color(0.08, 0.08, 0.09)
+	var dark: bool = not home or team.get("id", "") in ["BKN", "SAS"]
+	var upper := Color(0.07, 0.07, 0.08) if dark else Color(0.95, 0.95, 0.94)
+	shoes_mat.set_shader_parameter("upper_color", upper)
+	shoes_mat.set_shader_parameter("collar_color", upper.lerp(primary, 0.35))
+	shoes_mat.set_shader_parameter("sole_color", Color(0.95, 0.95, 0.93) if home else Color(0.1, 0.1, 0.11))
+	shoes_mat.set_shader_parameter("accent_color", primary if primary.get_luminance() < 0.85 else secondary)
 
 
 ## Jersey numbers are strings so "0" and "00" stay different.

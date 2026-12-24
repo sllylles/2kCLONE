@@ -1,0 +1,483 @@
+{
+ "clips": {
+  "backpedal": {
+   "events": {},
+   "length": 1.4667,
+   "loop": true,
+   "source": "cmu:06_06",
+   "travel": [
+    -0.25,
+    -1.35
+   ]
+  },
+  "behind_back_lr": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    0.32,
+    -0.13
+   ]
+  },
+  "behind_back_rl": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.32,
+    -0.13
+   ]
+  },
+  "between_legs_lr": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    0.32,
+    -0.13
+   ]
+  },
+  "between_legs_rl": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.32,
+    -0.13
+   ]
+  },
+  "block": {
+   "arms": "json",
+   "events": {},
+   "length": 1.0,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.1,
+    0.07
+   ]
+  },
+  "bounce_pass": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.03,
+    0.12
+   ]
+  },
+  "bump_front": {
+   "events": {},
+   "length": 0.5667,
+   "loop": false,
+   "source": "ual1:Hit_Chest",
+   "travel": [
+    -0.01,
+    -0.06
+   ]
+  },
+  "bump_l": {
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "ual1:Hit_Chest",
+   "travel": [
+    -0.01,
+    -0.05
+   ]
+  },
+  "bump_r": {
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "ual1:Hit_Chest",
+   "travel": [
+    0.01,
+    -0.05
+   ]
+  },
+  "catch": {
+   "arms": "json",
+   "events": {},
+   "length": 0.4,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.02,
+    0.13
+   ]
+  },
+  "celebrate": {
+   "events": {},
+   "length": 2.5,
+   "loop": false,
+   "source": "ual2:Yes",
+   "travel": [
+    0.0,
+    -0.0
+   ]
+  },
+  "chest_pass": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.03,
+    0.12
+   ]
+  },
+  "contest": {
+   "arms": "json",
+   "events": {},
+   "length": 0.8,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.11,
+    0.06
+   ]
+  },
+  "crossover_lr": {
+   "arms": "json",
+   "events": {},
+   "length": 0.5333,
+   "loop": false,
+   "source": "cmu:102_18",
+   "travel": [
+    0.48,
+    2.5
+   ]
+  },
+  "crossover_rl": {
+   "arms": "json",
+   "events": {},
+   "length": 0.5333,
+   "loop": false,
+   "source": "cmu:102_18",
+   "travel": [
+    -0.48,
+    2.5
+   ]
+  },
+  "def_back": {
+   "events": {},
+   "length": 1.0333,
+   "loop": true,
+   "source": "cmu:06_06",
+   "travel": [
+    -0.37,
+    -1.92
+   ]
+  },
+  "def_idle": {
+   "events": {},
+   "length": 1.2,
+   "loop": true,
+   "source": "cmu:102_23",
+   "travel": [
+    0.15,
+    0.11
+   ]
+  },
+  "def_slide_l": {
+   "events": {},
+   "length": 0.5333,
+   "loop": true,
+   "source": "cmu:102_27",
+   "travel": [
+    2.75,
+    0.58
+   ]
+  },
+  "def_slide_r": {
+   "events": {},
+   "length": 0.5333,
+   "loop": true,
+   "source": "cmu:102_27",
+   "travel": [
+    -2.75,
+    0.58
+   ]
+  },
+  "dribble_l": {
+   "events": {
+    "bounce": 0.361,
+    "hand": "l",
+    "release": 0.222
+   },
+   "length": 0.5,
+   "loop": true,
+   "source": "cmu:06_02",
+   "travel": [
+    0.39,
+    2.77
+   ]
+  },
+  "dribble_r": {
+   "events": {
+    "bounce": 0.361,
+    "hand": "r",
+    "release": 0.222
+   },
+   "length": 0.5,
+   "loop": true,
+   "source": "cmu:06_02",
+   "travel": [
+    -0.39,
+    2.77
+   ]
+  },
+  "dribble_run_l": {
+   "events": {
+    "bounce": 0.367,
+    "hand": "l",
+    "release": 0.2
+   },
+   "length": 0.5333,
+   "loop": true,
+   "source": "cmu:102_30",
+   "travel": [
+    -1.01,
+    4.43
+   ]
+  },
+  "dribble_run_r": {
+   "events": {
+    "bounce": 0.367,
+    "hand": "r",
+    "release": 0.2
+   },
+   "length": 0.5333,
+   "loop": true,
+   "source": "cmu:102_30",
+   "travel": [
+    1.01,
+    4.43
+   ]
+  },
+  "dunk": {
+   "arms": "json",
+   "events": {},
+   "length": 1.4667,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.1,
+    0.14
+   ]
+  },
+  "floater": {
+   "arms": "json",
+   "events": {},
+   "length": 1.0,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.11,
+    0.11
+   ]
+  },
+  "free_throw": {
+   "events": {
+    "gather": 0.0,
+    "hand": "both",
+    "release": 1.15
+   },
+   "length": 1.5,
+   "loop": false,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.04,
+    0.41
+   ]
+  },
+  "hesitation": {
+   "arms": "json",
+   "events": {},
+   "length": 0.7,
+   "loop": false,
+   "source": "cmu:102_20",
+   "travel": [
+    -0.86,
+    0.29
+   ]
+  },
+  "idle": {
+   "events": {},
+   "length": 2.5,
+   "loop": true,
+   "source": "ual1:Idle_Loop",
+   "travel": [
+    0.0,
+    -0.0
+   ]
+  },
+  "idle_athletic": {
+   "events": {},
+   "length": 1.0,
+   "loop": true,
+   "source": "cmu:06_14",
+   "travel": [
+    -0.21,
+    0.04
+   ]
+  },
+  "jog": {
+   "events": {},
+   "length": 0.9333,
+   "loop": true,
+   "source": "ual1:Jog_Fwd_Loop",
+   "travel": [
+    -0.0,
+    0.0
+   ]
+  },
+  "jumpshot": {
+   "events": {
+    "gather": 0.0,
+    "hand": "both",
+    "land": 1.053,
+    "release": 0.795
+   },
+   "length": 1.2,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.12,
+    0.19
+   ]
+  },
+  "layup": {
+   "arms": "json",
+   "events": {},
+   "length": 1.2,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.12,
+    0.17
+   ]
+  },
+  "rebound": {
+   "arms": "json",
+   "events": {},
+   "length": 1.2667,
+   "loop": false,
+   "source": "cmu:06_15",
+   "travel": [
+    -0.09,
+    0.08
+   ]
+  },
+  "set_screen": {
+   "events": {},
+   "length": 1.2,
+   "loop": false,
+   "source": "ual2:Idle_FoldArms_Loop",
+   "travel": [
+    -0.01,
+    0.0
+   ]
+  },
+  "spin_l": {
+   "arms": "json",
+   "events": {},
+   "length": 0.7333,
+   "loop": false,
+   "source": "cmu:102_11",
+   "travel": [
+    -3.19,
+    -0.67
+   ]
+  },
+  "spin_r": {
+   "arms": "json",
+   "events": {},
+   "length": 0.7333,
+   "loop": false,
+   "source": "cmu:102_11",
+   "travel": [
+    3.19,
+    -0.67
+   ]
+  },
+  "sprint": {
+   "events": {},
+   "length": 0.6667,
+   "loop": true,
+   "source": "ual1:Sprint_Loop",
+   "travel": [
+    0.0,
+    -0.0
+   ]
+  },
+  "steal": {
+   "events": {
+    "hand": "r",
+    "reach": 0.256
+   },
+   "length": 0.6333,
+   "loop": false,
+   "source": "ual1:Punch_Jab",
+   "travel": [
+    -0.0,
+    -0.0
+   ]
+  },
+  "stepback": {
+   "arms": "json",
+   "events": {},
+   "length": 0.6667,
+   "loop": false,
+   "source": "cmu:102_29",
+   "travel": [
+    0.05,
+    -0.85
+   ]
+  },
+  "strafe_l": {
+   "events": {},
+   "length": 1.1,
+   "loop": true,
+   "source": "cmu:06_08",
+   "travel": [
+    1.66,
+    -0.31
+   ]
+  },
+  "strafe_r": {
+   "events": {},
+   "length": 1.1,
+   "loop": true,
+   "source": "cmu:06_08",
+   "travel": [
+    -1.66,
+    -0.31
+   ]
+  },
+  "triple_threat": {
+   "arms": "json",
+   "events": {},
+   "length": 1.6,
+   "loop": true,
+   "source": "cmu:102_20",
+   "travel": [
+    0.03,
+    0.02
+   ]
+  }
+ },
+ "fps": 30.0
+}

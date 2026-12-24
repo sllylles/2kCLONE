@@ -32,6 +32,8 @@ func _build_floor() -> void:
 	floor_material.set_shader_parameter("paint_color", DataDB.color(court.get("paint", home.primary)))
 	floor_material.set_shader_parameter("apron_color", DataDB.color(court.get("apron", home.primary)))
 	floor_material.set_shader_parameter("stain", float(court.get("stain", 0.0)))
+	if ResourceLoader.exists("res://assets/props/court_wood.png"):
+		floor_material.set_shader_parameter("wood_grain", load("res://assets/props/court_wood.png"))
 	floor_material.set_shader_parameter("logo_tex", _make_logo_texture())
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(CourtSpec.LENGTH + 32.0, CourtSpec.WIDTH + 30.0) * FT
@@ -100,7 +102,6 @@ func _build_hoop(side: int) -> void:
 	var board_x := (CourtSpec.HALF_LENGTH - CourtSpec.BACKBOARD_FROM_BASELINE) * FT * s
 	var board_cy := (CourtSpec.BACKBOARD_BOTTOM + CourtSpec.BACKBOARD_HEIGHT / 2.0) * FT
 	var white := MeshKit.mat(Color(0.96, 0.96, 0.96), 0.4)
-	var black := MeshKit.mat(Color(0.05, 0.05, 0.05), 0.5)
 	var team_pad := MeshKit.mat(UIKit.team_color(home), 0.7)
 
 	# Glass backboard.
@@ -127,24 +128,14 @@ func _build_hoop(side: int) -> void:
 	MeshKit.box(hoop, Vector3(0.006, lw, sq_w), Vector3(front, sq_y - sq_h / 2.0, 0), white)
 	for z in [-1, 1]:
 		MeshKit.box(hoop, Vector3(0.006, sq_h, lw), Vector3(front, sq_y, z * (sq_w - lw) / 2.0), white)
-	# Padding along the bottom edge.
-	MeshKit.box(hoop, Vector3(0.09, 0.07, bw + 0.04), Vector3(board_x + s * 0.02, CourtSpec.BACKBOARD_BOTTOM * FT - 0.02, 0), team_pad)
-
-	# Rim, bracket and net.
+	# Rim, flange, board frame, padding, clock housing and stanchion: one Blender
+	# model (tools/blender/build_props.py) built for the +X end, turned for -X.
 	var rim_center := CourtSpec.basket_position(side)
-	var torus := TorusMesh.new()
-	torus.inner_radius = CourtSpec.RIM_RADIUS * FT
-	torus.outer_radius = CourtSpec.RIM_RADIUS * FT + 0.016
-	torus.rings = 32
-	torus.ring_segments = 8
-	var rim := MeshInstance3D.new()
-	rim.mesh = torus
-	rim.material_override = MeshKit.mat(Color(0.95, 0.32, 0.08), 0.35, 0.6)
-	rim.position = rim_center
-	hoop.add_child(rim)
-	var bracket_len := absf(board_x - rim_center.x) - CourtSpec.RIM_RADIUS * FT
-	MeshKit.box(hoop, Vector3(bracket_len, 0.03, 0.12), Vector3(board_x - s * bracket_len / 2.0, rim_center.y - 0.01, 0),
-		rim.material_override)
+	var steel := MeshKit.prop(hoop, "res://assets/props/hoop.glb", rim_center)
+	steel.rotation.y = 0.0 if side > 0 else PI
+	for mi: MeshInstance3D in steel.find_children("*", "MeshInstance3D", true, false):
+		if str(mi.name).begins_with("HoopPad"):
+			mi.material_override = team_pad
 	var net_mesh := CylinderMesh.new()
 	net_mesh.top_radius = CourtSpec.RIM_RADIUS * FT
 	net_mesh.bottom_radius = CourtSpec.RIM_RADIUS * FT * 0.62
@@ -163,27 +154,14 @@ func _build_hoop(side: int) -> void:
 	hoop.add_child(net)
 	nets.append(net_mat)
 
-	# Stanchion: padded base behind the baseline, post, and arm to the board.
 	var base_x := (CourtSpec.HALF_LENGTH + 7.0) * FT * s
-	MeshKit.box(hoop, Vector3(5.0, 3.6, 6.0) * FT, Vector3(base_x, 1.8 * FT, 0), team_pad)
-	MeshKit.label3d(hoop, home.abbr, 160, 0.006, Color.WHITE, Vector3(base_x - s * 2.52 * FT, 1.9 * FT, 0),
+	MeshKit.label3d(hoop, home.abbr, 160, 0.006, Color.WHITE, Vector3(base_x - s * 2.62 * FT, 1.9 * FT, 0),
 		Basis(Vector3.UP, -s * PI / 2))
-	var post_x := base_x + s * 1.0 * FT
-	MeshKit.box(hoop, Vector3(1.0, 9.5, 1.0) * FT, Vector3(post_x, (3.6 + 4.75) * FT, 0), black)
-	var arm_start := post_x
-	var arm_end := board_x + s * 0.12
-	var arm_len := absf(arm_start - arm_end)
-	MeshKit.box(hoop, Vector3(arm_len, 0.9 * FT, 0.8 * FT), Vector3((arm_start + arm_end) / 2.0, 12.6 * FT, 0), black)
-	# diagonal brace
-	var brace := MeshKit.box(hoop, Vector3(arm_len * 0.7, 0.35 * FT, 0.5 * FT),
-		Vector3(arm_start - s * arm_len * 0.3, 10.2 * FT, 0), black)
-	brace.rotation.z = s * 0.45
 
 	# Shot-clock unit on top of the board, facing the court.
-	var unit_y := (CourtSpec.BACKBOARD_BOTTOM + CourtSpec.BACKBOARD_HEIGHT + 0.85) * FT
-	MeshKit.box(hoop, Vector3(0.6, 1.5, 3.0) * FT, Vector3(board_x + s * 0.12, unit_y, 0), black)
+	var unit_y := (CourtSpec.BACKBOARD_BOTTOM + CourtSpec.BACKBOARD_HEIGHT) * FT + 0.27
 	var face := Basis(Vector3.UP, -s * PI / 2)
-	var face_x := board_x + s * 0.12 - s * 0.32 * FT
+	var face_x := board_x + s * 0.12 - s * 0.105
 	var sc := MeshKit.label3d(hoop, "24", 120, 0.0016, Color(1.0, 0.15, 0.1), Vector3(face_x, unit_y - 0.05, 0), face)
 	var gc := MeshKit.label3d(hoop, "12:00", 64, 0.0011, Color(1, 0.85, 0.4), Vector3(face_x, unit_y + 0.14, 0), face)
 	sc.render_priority = 1

@@ -1,6 +1,6 @@
 # Art pipeline
 
-All player art comes from CC0 sources and is built by one script:
+Player art comes from CC0 sources and is built by Blender scripts (animation sources below):
 `tools/blender/build_player.py` → `assets/players/player.glb` + `player_meta.json`.
 The glb is committed, so building the game never needs Blender. Re-run the script
 only when you change the body, garments or blend shapes.
@@ -76,11 +76,66 @@ hair 1–8k ≈ 28–35k at LOD0; distant players use the automatic LODs.
 - **skin / hair / hair_color** → roster fields (`"skin": "#8D5524"`, `"hair": "afro01"`); defaults are neutral
 - **uniform** → home white / away team color, numbers and team name drawn by the shader
 
-## Animations
+## Skin, uniform and gear (v0.6)
 
-Hand-authored poses in `data/animations/*.json`, turned into Godot Animations by
-`scripts/player/anim_library.gd`. Poses use joint terms (bend, fwd, side, twist,
-curl) in the character's frame, so they're readable and editable; left/right
-mirroring is automatic. See the header of `anim_library.gd` for the conventions and
-`tools/anim_sheet.sh` to render contact sheets while editing. No third-party
-animation files are used.
+- `tools/blender/player_detail.py` bakes `assets/players/skin_detail.png` in the body UVs:
+  R lips and G nails (MPFB2 CC0 region masks), B eyebrows and A beard zone (rasterized
+  from 3D curves placed from MakeHuman's eye and mouth joint helpers).
+  `shaders/skin.gdshader` tints it with the roster skin and hair colors; `beard` 0 → 1
+  goes from clean-shaven through stubble to a full beard.
+- Jersey and shorts are cut looser (flare toward the hems), shorts reach the knee.
+- Shoes get vertex-color masks (R sole, G heel tab, B collar) read by `shaders/shoe.gdshader`.
+- Accessories (`Acc_Sleeve_R/L`, `Acc_Wrist_R/L`, `Acc_Headband`, `Acc_Knee_R/L`) are body-face
+  copies like the uniform, hidden by default. `PlayerAvatar` shows them from roster
+  `"accessories": ["sleeve_r", "wristbands", "headband", "knee_sleeves", ...]` or a stable per-player pick.
+
+## Animations (motion capture)
+
+`tools/blender/build_animations.py` bakes every clip onto the rig saved by
+`build_player.py` (`build/player_rig.blend`) and writes `assets/players/player_anims.glb`
+(skeleton + one animation per clip) and `player_anims.json` (length, loop, gameplay events).
+Recipes live in `data/mocap_recipes.json`.
+
+Sources (downloaded into `build/mocap/`, not committed):
+
+```bash
+mkdir -p build/mocap/ual1 build/mocap/ual2
+# CMU basketball sessions (BVH), sparse checkout of subjects 6 and 102
+git clone --filter=blob:none --no-checkout --depth 1 https://github.com/sfd158/cmu-mocap build/mocap/cmu
+git -C build/mocap/cmu sparse-checkout set data/006 data/102 && git -C build/mocap/cmu checkout
+# Quaternius Universal Animation Library 1 + 2 (CC0), "Standard" zips from opengameart.org
+#   universal_animation_librarystandard.zip  -> Godot/AnimationLibrary_Godot_Standard.glb -> build/mocap/ual1/
+#   universal_animation_library_2standard.zip -> Unreal-Godot/UAL2_Standard.glb          -> build/mocap/ual2/
+pip install pillow          # into the bpy environment (detail map + prop textures)
+python tools/blender/build_player.py       # writes build/player_rig.blend too
+python tools/blender/build_animations.py   # ~15 s
+```
+
+How retargeting works (`tools/blender/mocap_lib.py`): for each mapped bone,
+`target_world(t) = D(t) · target_ref` with `D(t) = source_world(t) · source_ref⁻¹`, where the
+references are the source's T-pose and the target's rest pose with each limb swung to point
+the same way. Deltas are conjugated by the yaw between the two skeletons' facings, so bone
+rolls and rest poses never have to match. Then per clip: in-place root (horizontal hips motion
+removed or smoothed), heading normalized (fixed, smoothed, linear for loops, or along the
+shooting arm), loop seams closed by spreading the end/start error, optional mirroring.
+
+Recipe keys: `src` (`cmu:06_15`, `ual1:Idle_Loop`, `ual2:Yes`), `start`/`end` (source frames),
+`speed` or `length`, `warp` (`[[out_s, src_frame], ...]`), `seq` (segments back to back),
+`loop`, `heading`, `heading_frame`, `heading_from`, `root`, `mirror` / `mirror_of`,
+`layers` (another source for bone groups: `legs`, `spine`, `arms`, `arm_l`, `upper`, ...),
+`offsets` (keyed world rotations in degrees per bone group, or `hips` meters), `fingers`
+(finger pose from a Quaternius frame, `ual1:Idle_Loop@0`), `events` (source frames, converted to
+seconds) and `arms: "json"`, which keeps the hand-keyed arm/finger tracks and events from
+`data/animations/*.json` on top of the mocap body (used where the ball needs exact hand paths:
+layups, dunks, passes, crossovers…). Clips not in the bake fall back to the hand-keyed JSON.
+
+The hand-keyed pose format is still documented at the top of `scripts/player/anim_library.gd`;
+`tools/anim_sheet.sh` renders contact sheets of any clips.
+
+## Props
+
+`tools/blender/build_props.py` (~2 s) writes `assets/props/`: `ball.glb` (seams + pebble
+normal map), `hoop.glb` (everything but the glass, net and clock digits; origin at the rim
+center, +X toward the board), `fan_hi.glb` / `fan_lo.glb` (crowd LODs; UV u = arm weight,
+v = part id for `shaders/crowd.gdshader`), `chair.glb`, `stadium_seat.glb`,
+`scorer_table.glb` and `court_wood.png` (maple grain for the floor shader).

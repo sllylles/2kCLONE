@@ -87,3 +87,31 @@ static func loop_lengths(pts: PackedVector2Array) -> PackedFloat32Array:
 		acc += pts[i - 1].distance_to(pts[i % pts.size()])
 		out.append(acc)
 	return out
+
+
+static var _mesh_cache := {}
+
+
+## First mesh inside a Blender-built prop scene (assets/props/*.glb), cached.
+static func prop_mesh(path: String) -> Mesh:
+	if _mesh_cache.has(path):
+		return _mesh_cache[path]
+	var mesh: Mesh = null
+	if ResourceLoader.exists(path):
+		var scene := (load(path) as PackedScene).instantiate()
+		var mis := scene.find_children("*", "MeshInstance3D", true, false)
+		if not mis.is_empty():
+			mesh = (mis[0] as MeshInstance3D).mesh
+		scene.free()
+	_mesh_cache[path] = mesh
+	return mesh
+
+
+## Instantiates a prop scene; `layers` is applied to every mesh in it.
+static func prop(parent: Node3D, path: String, pos: Vector3, layers := 1) -> Node3D:
+	var node := (load(path) as PackedScene).instantiate() as Node3D
+	node.position = pos
+	parent.add_child(node)
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = layers
+	return node

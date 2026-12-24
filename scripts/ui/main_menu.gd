@@ -142,7 +142,7 @@ func _build_news() -> Control:
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(UIKit.label("WHAT'S NEW", 22, 800, UIKit.ACCENT_2, true))
-	v.add_child(UIKit.label("Phase 4: full games: rules, team AI, fouls & free throws, subs, box score", 34, 800))
+	v.add_child(UIKit.label("v0.6: motion-capture animation, new players, Blender-built arena", 34, 800))
 	v.add_child(UIKit.label("Pause for timeouts, subs, play calls, defense and the box score. Rosters: %s." % DataDB.roster_source, 22, 500, UIKit.TEXT_DIM))
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 24

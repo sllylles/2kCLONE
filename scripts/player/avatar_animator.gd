@@ -73,14 +73,14 @@ func _build_tree() -> AnimationNodeBlendTree:
 	loco.sync = true
 	for p in [["idle_athletic", Vector2.ZERO], ["jog", Vector2(0, 1)], ["sprint", Vector2(0, 2)],
 			["strafe_l", Vector2(-1, 0)], ["strafe_r", Vector2(1, 0)], ["backpedal", Vector2(0, -1)]]:
-		loco.add_blend_point(_anim(p[0]), p[1])
+		loco.add_blend_point(_anim(p[0]), p[1], -1, p[0])
 	var dloco := AnimationNodeBlendSpace2D.new()
 	dloco.min_space = Vector2(-1.5, -1.5)
 	dloco.max_space = Vector2(1.5, 2.2)
 	dloco.sync = true
 	for p in [["def_idle", Vector2.ZERO], ["def_slide_l", Vector2(-1, 0)], ["def_slide_r", Vector2(1, 0)],
 			["def_back", Vector2(0, -1)], ["jog", Vector2(0, 1)], ["sprint", Vector2(0, 2)]]:
-		dloco.add_blend_point(_anim(p[0]), p[1])
+		dloco.add_blend_point(_anim(p[0]), p[1], -1, p[0])
 	bt.add_node("loco", loco, Vector2(0, 0))
 	bt.add_node("dloco", dloco, Vector2(0, 200))
 	bt.add_node("loco_ts", AnimationNodeTimeScale.new(), Vector2(200, 0))
@@ -331,6 +331,15 @@ func _dribble_point() -> Vector3:
 	floor_pt.y = BALL_R
 	var t := _dribble_t
 	var y: float
+	# Mocap dribbles: the hand carries the ball down until "release", the ball
+	# hits the floor at "bounce" and meets the hand again at the top (t = length).
+	var release := float(c.get("events", {}).get("release", 0.0))
+	if release > 0.0:
+		if t <= release:
+			return palm
+		t = t - release
+		bounce -= release
+		length -= release
 	if t < bounce:
 		var u := t / bounce
 		y = lerpf(palm.y, BALL_R, u * u)                 # accelerating down

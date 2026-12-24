@@ -58,18 +58,28 @@ func test_joint_conventions() -> void:
 	var ap := AnimationPlayer.new()
 	avatar.model.add_child(ap)
 	ap.add_animation_library("", AnimLibrary.library(avatar.skeleton))
-	# The jumpshot set point has the shooting arm raised forward and up.
+	# At release the shooting arm points up.
 	ap.play("jumpshot")
-	ap.seek(0.62, true)
+	ap.seek(AnimLibrary.event_time("jumpshot", "release", 0.6), true)
 	ap.advance(0)
 	var upper := _dir("upperarm_r", "lowerarm_r")
 	assert_gt(upper.y, 0.3, "shooting arm should point up")
-	# Mid-jog the legs swing in opposite directions along -Z (forward).
+	# Over a jog cycle the legs alternate front/back along -Z (forward).
 	ap.play("jog")
-	ap.seek(0.0, true)
-	ap.advance(0)
-	var right_thigh := _dir("thigh_r", "calf_r")
-	var left_thigh := _dir("thigh_l", "calf_l")
-	assert_lt(right_thigh.z, -0.2, "right leg forward at contact")
-	assert_gt(left_thigh.z, 0.1, "left leg back at contact")
+	var right_fwd := false
+	var left_fwd := false
+	var length := ap.current_animation_length
+	for i in 16:
+		ap.seek(length * i / 16.0, true)
+		ap.advance(0)
+		var r := _dir("thigh_r", "calf_r")
+		var l := _dir("thigh_l", "calf_l")
+		right_fwd = right_fwd or (r.z < -0.2 and l.z > 0.1)
+		left_fwd = left_fwd or (l.z < -0.2 and r.z > 0.1)
+	assert_true(right_fwd and left_fwd, "jog legs should alternate")
 	ap.queue_free()
+
+
+func test_mocap_clips_loaded() -> void:
+	for c in ["jog", "jumpshot", "def_slide_l", "dribble_run_r", "layup"]:
+		assert_true(AnimLibrary.is_mocap(c), c + " should come from motion capture")
